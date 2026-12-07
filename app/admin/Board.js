@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SITES, PRIORITIES, STATUSES, PRIORITY_RANK, STATUS_RANK } from "@/lib/constants";
+import { SITES, PRIORITIES, STATUSES, TYPES, PRIORITY_RANK, STATUS_RANK } from "@/lib/constants";
 
 const label = (list, v) => list.find((x) => x.value === v)?.label || v;
 
@@ -24,6 +24,7 @@ export default function Board({ memoryWarning, uploadsWarning, blobEnv = [] }) {
   const [status, setStatus] = useState("active");
   const [site, setSite] = useState("all");
   const [priority, setPriority] = useState("all");
+  const [type, setType] = useState("all");
   const [q, setQ] = useState("");
 
   const load = useCallback(async () => {
@@ -83,7 +84,7 @@ export default function Board({ memoryWarning, uploadsWarning, blobEnv = [] }) {
       open: tickets.filter((t) => t.status === "open").length,
       progress: tickets.filter((t) => t.status === "in_progress").length,
       done: tickets.filter((t) => t.status === "done").length,
-      urgent: tickets.filter((t) => t.priority === "high" && t.status !== "done").length,
+      urgent: tickets.filter((t) => t.priority === "high" && t.type !== "idea" && t.status !== "done").length,
     }),
     [tickets]
   );
@@ -94,6 +95,7 @@ export default function Board({ memoryWarning, uploadsWarning, blobEnv = [] }) {
       .filter((t) => (status === "all" ? true : status === "active" ? t.status !== "done" : t.status === status))
       .filter((t) => site === "all" || t.sites.includes(site))
       .filter((t) => priority === "all" || t.priority === priority)
+      .filter((t) => type === "all" || (t.type || "issue") === type)
       .filter(
         (t) =>
           !needle ||
@@ -105,7 +107,7 @@ export default function Board({ memoryWarning, uploadsWarning, blobEnv = [] }) {
           PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
           b.id - a.id
       );
-  }, [tickets, status, site, priority, q]);
+  }, [tickets, status, site, priority, type, q]);
 
   return (
     <main className="wrap wide">
@@ -143,7 +145,7 @@ export default function Board({ memoryWarning, uploadsWarning, blobEnv = [] }) {
       <div className="stats">
         <div className={`stat ${stats.urgent ? "alert" : ""}`}>
           <div className="n">{stats.urgent}</div>
-          <div className="l">High priority, not done</div>
+          <div className="l">Urgent issues, not done</div>
         </div>
         <div className="stat">
           <div className="n">{stats.open}</div>
@@ -176,6 +178,14 @@ export default function Board({ memoryWarning, uploadsWarning, blobEnv = [] }) {
           {SITES.map((s) => (
             <option key={s} value={s}>
               {s}
+            </option>
+          ))}
+        </select>
+        <select className="select" value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
+          <option value="all">Issues &amp; ideas</option>
+          {TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.short}s only
             </option>
           ))}
         </select>
@@ -216,6 +226,9 @@ function Ticket({ t, onPatch, onDelete }) {
     <article className={`ticket ${t.priority} ${done ? "is-done" : ""}`}>
       <div className="t-head">
         <span className="t-id">#{t.id}</span>
+        <span className={`badge type-${t.type || "issue"}`}>
+          {t.type === "idea" ? "💡 Idea" : "🛠️ Issue"}
+        </span>
         <span className={`badge ${t.priority}`}>{label(PRIORITIES, t.priority)}</span>
         <span className={`badge status-${t.status}`}>{label(STATUSES, t.status)}</span>
         {t.sites.map((s) => (

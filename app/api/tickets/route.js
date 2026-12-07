@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SITES, PRIORITIES } from "@/lib/constants";
+import { SITES, PRIORITIES, TYPES } from "@/lib/constants";
 import { createTicket, listTickets, storageReady } from "@/lib/store";
 import { isAdmin } from "@/lib/auth";
 import { MAX_FILES, isBlobUrl } from "@/lib/files";
@@ -30,6 +30,7 @@ export async function POST(req) {
   const sites = Array.isArray(body.sites) ? body.sites.filter((s) => SITES.includes(s)) : [];
   const priority = PRIORITIES.some((p) => p.value === body.priority) ? body.priority : null;
   const comment = clean(body.comment, 5000);
+  const type = TYPES.some((t) => t.value === body.type) ? body.type : "issue";
   const name = clean(body.name, 120);
   const attachments = (Array.isArray(body.attachments) ? body.attachments : [])
     .filter((a) => a && isBlobUrl(a.url))
@@ -48,6 +49,7 @@ export async function POST(req) {
   if (comment.length < 3) return NextResponse.json({ error: "Please describe what needs fixing." }, { status: 400 });
 
   const ticket = await createTicket({
+    type,
     sites,
     priority,
     comment,

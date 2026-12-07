@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SITES, PRIORITIES } from "@/lib/constants";
+import { SITES, PRIORITIES, TYPES, IDEA_PRIORITY_HINTS } from "@/lib/constants";
 import { ACCEPT_ATTR, MAX_FILES, MAX_FILE_MB, isAllowedType } from "@/lib/files";
 
-const EMPTY = { sites: [], priority: "", comment: "", name: "", email: "", pageUrl: "", website: "" };
+const EMPTY = { type: "", sites: [], priority: "", comment: "", name: "", email: "", pageUrl: "", website: "" };
 
 function prettySize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -18,6 +18,7 @@ export default function SubmitForm({ uploads }) {
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [doneId, setDoneId] = useState(null);
+  const [doneType, setDoneType] = useState("issue");
   const fileInput = useRef(null);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -70,10 +71,12 @@ export default function SubmitForm({ uploads }) {
   async function submit(e) {
     e.preventDefault();
     setError("");
+    if (!form.type) return setError("Let us know if you're reporting an issue or sharing an idea.");
     if (form.name.trim().length < 2) return setError("Please enter your name.");
     if (form.sites.length === 0) return setError("Choose at least one website.");
-    if (!form.priority) return setError("Choose how urgent this is.");
-    if (form.comment.trim().length < 3) return setError("Please describe what needs fixing.");
+    if (!form.priority) return setError(isIdea ? "Choose how important this idea is." : "Choose how urgent this is.");
+    if (form.comment.trim().length < 3)
+      return setError(isIdea ? "Please describe your idea." : "Please describe what needs fixing.");
 
     setSending(true);
     try {
@@ -105,6 +108,7 @@ export default function SubmitForm({ uploads }) {
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
       files.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
       setFiles([]);
+      setDoneType(form.type);
       setDoneId(data.id);
       setForm(EMPTY);
     } catch (err) {
@@ -116,14 +120,16 @@ export default function SubmitForm({ uploads }) {
     }
   }
 
+  const isIdea = form.type === "idea";
+
   if (doneId !== null) {
     return (
       <main className="wrap">
         <div className="card success">
           <div className="check">✓</div>
-          <div className="big">Thanks, it&apos;s logged</div>
+          <div className="big">{doneType === "idea" ? "Thanks for the idea!" : "Thanks, it's logged"}</div>
           <p className="lede" style={{ margin: "0 0 24px" }}>
-            Ticket <strong>#{doneId}</strong> has been sent to the web team.
+            {doneType === "idea" ? "Your idea" : "Your ticket"} <strong>#{doneId}</strong> has been sent to the web team.
           </p>
           <button className="btn" onClick={() => setDoneId(null)}>
             Submit another
@@ -138,11 +144,34 @@ export default function SubmitForm({ uploads }) {
       <div className="brand">
         <span className="brand-dot" /> Gharieni Web Support
       </div>
-      <h1>Report a fix or change</h1>
-      <p className="lede">Spotted something wrong on one of our websites, or need something updated? Tell us here.</p>
+      <h1>How can we help?</h1>
+      <p className="lede">Spotted something wrong on one of our websites, or have an idea to make them better? We&apos;d love to hear it.</p>
 
       <form className="card" onSubmit={submit} onPaste={onPaste} noValidate>
         {error && <div className="error">{error}</div>}
+
+        <div className="field">
+          <span className="label">What would you like to do?</span>
+          <div className="type" role="group" aria-label="Ticket type">
+            {TYPES.map((t) => (
+              <button
+                type="button"
+                key={t.value}
+                className={`type-opt ${t.value}`}
+                aria-pressed={form.type === t.value}
+                onClick={() => set("type", t.value)}
+              >
+                <span className="type-icon" aria-hidden="true">
+                  {t.icon}
+                </span>
+                <span>
+                  <strong>{t.label}</strong>
+                  <span className="type-hint">{t.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="row field">
           <div>
@@ -190,7 +219,7 @@ export default function SubmitForm({ uploads }) {
         </div>
 
         <div className="field">
-          <span className="label">How urgent is it?</span>
+          <span className="label">{isIdea ? "How important is it?" : "How urgent is it?"}</span>
           <div className="prio" role="group" aria-label="Priority">
             {PRIORITIES.map((p) => (
               <button
@@ -203,7 +232,7 @@ export default function SubmitForm({ uploads }) {
                 <strong>
                   <span className="dot" /> {p.label}
                 </strong>
-                <span>{p.hint}</span>
+                <span>{isIdea ? IDEA_PRIORITY_HINTS[p.value] : p.hint}</span>
               </button>
             ))}
           </div>
@@ -211,12 +240,16 @@ export default function SubmitForm({ uploads }) {
 
         <div className="field">
           <label className="label" htmlFor="comment">
-            What needs fixing?
+            {isIdea ? "What's your idea?" : "What needs fixing?"}
           </label>
           <textarea
             id="comment"
             className="textarea"
-            placeholder="Describe the issue or change. The more detail, the faster it gets fixed."
+            placeholder={
+              isIdea
+                ? "Describe your idea and how it would help. Examples or links to sites you like are welcome."
+                : "Describe the issue or change. The more detail, the faster it gets fixed."
+            }
             value={form.comment}
             onChange={(e) => set("comment", e.target.value)}
             maxLength={5000}
@@ -287,7 +320,7 @@ export default function SubmitForm({ uploads }) {
         </div>
 
         <button className="btn block" disabled={sending}>
-          {sending ? progress || "Sending…" : "Submit ticket"}
+          {sending ? progress || "Sending…" : isIdea ? "Send idea" : "Submit ticket"}
         </button>
       </form>
 

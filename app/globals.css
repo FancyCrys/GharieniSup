@@ -182,3 +182,17 @@ h1 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; font-size
 
 .hint { display: block; color: var(--muted); font-size: 12.5px; margin-top: 6px; }
 .row > div { min-width: 0; }
+
+/* Ticket type */
+.type { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .type { grid-template-columns: 1fr; } }
+.type-opt { display: flex; align-items: center; gap: 12px; text-align: left; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface-2); cursor: pointer; transition: all .15s; }
+.type-opt:hover { border-color: var(--muted); }
+.type-opt strong { display: block; font-size: 15px; }
+.type-hint { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.type-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; background: var(--surface); border: 1px solid var(--line); flex: none; }
+.type-opt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
+.type-opt[aria-pressed="true"] .type-icon { background: var(--accent); border-color: var(--accent); }
+.badge.type-issue { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+.badge.type-idea { background: color-mix(in srgb, #7a5cff 14%, var(--surface)); color: #6b4fe0; }
+@media (prefers-color-scheme: dark) { .badge.type-idea { color: #b9a8ff; } }
